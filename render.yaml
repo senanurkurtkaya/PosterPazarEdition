@@ -1,0 +1,17 @@
+# Render Blueprint: backend API'yi Docker ile çalıştırır.
+# Render panelinde New → Blueprint → bu depoyu seçin. Gizli değerler panelde istenir.
+services:
+  - type: web
+    name: baski-planlayici-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false # Neon'dan kopyalanan postgresql://... adresi
+      - key: Cors__Origins__0
+        sync: false # Vercel adresi, ör. https://baski-planlayicisi.vercel.app (rewrites kullanıldığı için isteğe bağlı)
+      - key: Features__AllowDelete
+        value: "false"

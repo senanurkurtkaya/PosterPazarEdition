@@ -62,6 +62,40 @@ dotnet tool restore
 dotnet ef database update -p src/BaskiPlanlayici.Infrastructure -s src/BaskiPlanlayici.Api
 ```
 
+## Canlıya alma (Neon + Render + Vercel)
+
+Vercel yalnızca Next.js frontend'ini çalıştırır. .NET API ve PostgreSQL ayrı servislerde barındırılır:
+
+| Parça | Servis | Not |
+|---|---|---|
+| PostgreSQL | [Neon](https://neon.tech) | Ücretsiz plan |
+| .NET API | [Render](https://render.com) (Docker) | Ücretsiz planda boşta kalınca uyur; ilk istek 30–60 sn sürebilir |
+| Next.js | [Vercel](https://vercel.com) | `frontend/` klasörü |
+
+1. **Neon:** Yeni proje oluşturun. Panelde verilen `postgresql://…?sslmode=require` bağlantı adresini kopyalayın.
+   Tablo, API ilk açıldığında otomatik oluşturulur.
+2. **Render:** New → Blueprint → bu GitHub deposunu seçin. `render.yaml`, API'yi `backend/Dockerfile` ile kurar.
+   İstendiğinde `DATABASE_URL` değerine Neon adresini yapıştırın (`Cors__Origins__0` boş bırakılabilir).
+   Kurulum bitince `https://<servis>.onrender.com/api/health` adresi `{"status":"ok"}` döndürmelidir.
+3. **Vercel:** Add New → Project → bu depoyu içe aktarın. **Root Directory** olarak `frontend` seçin ve
+   Environment Variables bölümüne `BACKEND_URL = https://<servis>.onrender.com` ekleyin (sonunda `/` olmadan).
+   Deploy edin. `BACKEND_URL` build sırasında okunur; değiştirirseniz yeniden deploy edin.
+
+API ayarları (ortam değişkeni):
+
+| Değişken | Açıklama |
+|---|---|
+| `DATABASE_URL` | `postgresql://kullanici:parola@host/veritabani?sslmode=require` biçimi; verilirse `ConnectionStrings:Planner` yerine kullanılır |
+| `PORT` | Dinlenecek port (Render otomatik verir; verilmezse imaj 8080 kullanır) |
+| `Features__AllowDelete` | `false` ise plan silme API'de kapanır ve arayüzde “Sil” düğmesi gizlenir. `render.yaml` bunu `false` yapar |
+
+Uygulamada kimlik doğrulama olmadığından canlı adresi bilen herkes plan oluşturup kaydedebilir; bu yüzden canlı
+demoda silme kapalıdır. Docker imajını yerelde denemek için:
+
+```powershell
+docker build -f backend/Dockerfile -t baski-planlayici-api .
+```
+
 ## Demo adımları
 
 1. **Yeni Plan** ekranında “Demo 1 · Sıralama farkı” düğmesine basın. 6 sipariş okunur; tablo ve doğrulama sonucu görünür.
@@ -182,7 +216,9 @@ deterministik olduğu için ekranda görülenle aynıdır.
 - Yalnızca 0° ve 90° döndürme desteklenir. Tek planda tek kâğıt boyutu ve tek malzeme kullanılır.
 - Bir planda en fazla 2 000 parça; dosya boyutu en fazla 1 MB.
 - Kaydedilmemiş sonuç tarayıcı sekmesinin `sessionStorage`'ında tutulur; sekme kapanınca kaybolur.
-- Kimlik doğrulama yoktur; uygulama yerel ve tek kullanıcılı kullanım için tasarlanmıştır.
+- Kimlik doğrulama yoktur; uygulama tek kullanıcılı kullanım için tasarlanmıştır. Canlı demoda adresi bilen herkes
+  plan kaydedebilir (silme `Features__AllowDelete=false` ile kapatılır).
+- Render ücretsiz planında API boşta uyuduğu için ilk istek zaman aşımına uğrayabilir; sayfayı yenilemek yeterlidir.
 - PDF çıktısı tarayıcının yazdırma özelliğiyle alınır; sunucu tarafında PDF üretilmez.
 
 ## Gelecek sürüme bırakılanlar

@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BaskiPlanlayici.Application\BaskiPlanlayici.Application.csproj" />
+    <ProjectReference Include="..\..\src\BaskiPlanlayici.Infrastructure\BaskiPlanlayici.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

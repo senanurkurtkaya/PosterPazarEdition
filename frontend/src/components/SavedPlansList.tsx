@@ -11,12 +11,18 @@ export function SavedPlansList() {
   const [plans, setPlans] = useState<SavedPlanSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [allowDelete, setAllowDelete] = useState(false);
 
   useEffect(() => {
     api
       .list()
       .then(setPlans)
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "Planlar yüklenemedi."));
+    // Canlı demoda silme kapatılabilir; ayar okunamazsa düğme gizli kalır.
+    api
+      .config()
+      .then((c) => setAllowDelete(c.allowDelete))
+      .catch(() => setAllowDelete(false));
   }, []);
 
   async function remove(plan: SavedPlanSummary) {
@@ -93,9 +99,11 @@ export function SavedPlansList() {
                       <Link href={`/planlar/${p.id}`} className={buttonClass.secondary}>
                         Aç
                       </Link>
-                      <button type="button" className={buttonClass.danger} disabled={deleting === p.id} onClick={() => remove(p)}>
-                        Sil
-                      </button>
+                      {allowDelete && (
+                        <button type="button" className={buttonClass.danger} disabled={deleting === p.id} onClick={() => remove(p)}>
+                          Sil
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

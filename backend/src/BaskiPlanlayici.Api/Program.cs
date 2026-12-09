@@ -9,8 +9,19 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("Planner")
-    ?? throw new InvalidOperationException("ConnectionStrings:Planner ayarı eksik.");
+// Barındırma ortamlarında PORT değişkeni dinlenecek portu belirtir.
+if (Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } port)
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+}
+
+// Öncelik: DATABASE_URL (ör. Neon adresi), sonra ConnectionStrings:Planner.
+var rawConnectionString = builder.Configuration["DATABASE_URL"] is { Length: > 0 } databaseUrl
+    ? databaseUrl
+    : builder.Configuration.GetConnectionString("Planner")
+        ?? throw new InvalidOperationException("Veritabanı ayarı eksik: DATABASE_URL veya ConnectionStrings:Planner verin.");
+var connectionString = PostgresConnectionString.Normalize(rawConnectionString);
+var allowDelete = builder.Configuration.GetValue("Features:AllowDelete", true);
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     p.WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:3000"])
@@ -32,6 +43,8 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
 var api = app.MapGroup("/api");
 
 api.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
+api.MapGet("/config", () => Results.Ok(new { allowDelete }));
 
 api.MapGet("/samples", () => SampleCatalog.All);
 
@@ -76,7 +89,14 @@ api.MapPost("/plans", async (SaveRequest request, PlanWorkflow workflow, Cancell
 });
 
 api.MapDelete("/plans/{id:guid}", async (Guid id, ISavedPlanRepository repo, CancellationToken ct) =>
-    await repo.DeleteAsync(id, ct) ? Results.NoContent() : Results.NotFound(new { message = "Plan bulunamadı." }));
+{
+    if (!allowDelete)
+    {
+        return Results.Json(new { message = "Bu sürümde plan silme kapalı." }, statusCode: StatusCodes.Status403Forbidden);
+    }
+
+    return await repo.DeleteAsync(id, ct) ? Results.NoContent() : Results.NotFound(new { message = "Plan bulunamadı." });
+});
 
 app.Run();
 

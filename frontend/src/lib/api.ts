@@ -68,6 +68,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  config: () => request<{ allowDelete: boolean }>("/api/config"),
   samples: () => request<SampleInfo[]>("/api/samples"),
   async sampleCsv(id: string): Promise<string> {
     let response: Response;
