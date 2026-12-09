@@ -10,11 +10,21 @@ public static class PostgresConnectionString
 {
     public static string Normalize(string value)
     {
-        var trimmed = value.Trim();
+        var trimmed = Clean(value);
         if (!trimmed.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) &&
             !trimmed.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
         {
-            return trimmed;
+            try
+            {
+                return new NpgsqlConnectionStringBuilder(trimmed).ConnectionString;
+            }
+            catch (ArgumentException)
+            {
+                // Değerin kendisi parola içerdiği için mesaja eklenmez.
+                throw new InvalidOperationException(
+                    "Veritabanı bağlantı adresi okunamadı. DATABASE_URL değeri postgresql:// ile başlamalı; " +
+                    "başında 'DATABASE_URL=' yazısı veya tırnak olmamalı.");
+            }
         }
 
         var uri = new Uri(trimmed);
@@ -46,5 +56,26 @@ public static class PostgresConnectionString
         };
 
         return builder.ConnectionString;
+    }
+
+    /// <summary>
+    /// .env satırından kopyalanırken gelen yaygın fazlalıkları temizler:
+    /// baştaki/sondaki boşluklar, "DATABASE_URL=" öneki ve çevreleyen tırnaklar.
+    /// </summary>
+    private static string Clean(string value)
+    {
+        var s = value.Trim();
+        var eq = s.IndexOf('=');
+        if (eq > 0 && s[..eq].Trim().Equals("DATABASE_URL", StringComparison.OrdinalIgnoreCase))
+        {
+            s = s[(eq + 1)..].Trim();
+        }
+
+        if (s.Length >= 2 && (s[0] == '"' || s[0] == '\'') && s[^1] == s[0])
+        {
+            s = s[1..^1].Trim();
+        }
+
+        return s;
     }
 }

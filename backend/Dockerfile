@@ -18,8 +18,6 @@ FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_ENVIRONMENT=Production
-# Render gibi izole (sandbox) ortamlarda .NET'in W^X bellek koruması açılışta çökmeye (çıkış kodu 139) yol açabiliyor.
-ENV DOTNET_EnableWriteXorExecute=0
 # Küçük (512 MB) sunucular için daha az bellek kullanan iş istasyonu çöp toplayıcısı.
 ENV DOTNET_gcServer=0
 USER $APP_UID
