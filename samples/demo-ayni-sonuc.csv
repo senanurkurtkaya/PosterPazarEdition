@@ -1,0 +1,5 @@
+orderNumber,widthMm,heightMm,quantity,allowRotation
+DEMO-B-01,594,841,2,true
+DEMO-B-02,420,594,3,true
+DEMO-B-03,297,420,4,true
+DEMO-B-04,210,297,6,true

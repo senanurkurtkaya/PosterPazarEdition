@@ -1,0 +1,22 @@
+# Yerel geliştirme veritabanı. Parola yalnızca yerel kullanım içindir.
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: baski-planlayici-db
+    environment:
+      POSTGRES_DB: baski_planlayici
+      POSTGRES_USER: baski
+      POSTGRES_PASSWORD: baski_yerel
+    ports:
+      # Diğer yerel PostgreSQL kurulumlarıyla çakışmaması için 5440 kullanılır.
+      - "127.0.0.1:${BASKI_DB_PORT:-5440}:5432"
+    volumes:
+      - baski-planlayici-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U baski -d baski_planlayici"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  baski-planlayici-data:
